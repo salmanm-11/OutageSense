@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OutageSense — Incident Console</title>
+    <style>
+        :root {
+            --bg: #0f172a;
+            --card: #1e293b;
+            --card-border: #334155;
+            --text: #f8fafc;
+            --muted: #94a3b8;
+            --accent: #38bdf8;
+            --critical: #ef4444;
+            --high: #f97316;
+            --medium: #eab308;
+            --low: #3b82f6;
+            --ok: #22c55e;
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            margin: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            line-height: 1.5;
+            padding: 2rem 1rem;
+        }
+
+        .container {
+            max-width: 980px;
+            margin: 0 auto;
+        }
+
+        header {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+
+        h1 {
+            margin: 0;
+            font-size: 1.75rem;
+            letter-spacing: -0.02em;
+        }
+
+        .subtitle {
+            color: var(--muted);
+            font-size: 0.95rem;
+            margin-top: 0.25rem;
+        }
+
+        .controls {
+            display: flex;
+            gap: 0.75rem;
+            align-items: center;
+        }
+
+        select, button {
+            background: var(--card);
+            color: var(--text);
+            border: 1px solid var(--card-border);
+            border-radius: 8px;
+            padding: 0.5rem 0.85rem;
+            font-size: 0.9rem;
+            cursor: pointer;
+        }
+
+        button:hover {
+            border-color: var(--accent);
+        }
+
+        .health-bar {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+            gap: 0.75rem;
+            margin-bottom: 1.75rem;
+        }
+
+        .metric {
+            background: var(--card);
+            border: 1px solid var(--card-border);
+            border-radius: 10px;
+            padding: 0.9rem 1rem;
+        }
+
+        .metric-label {
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--muted);
+        }
+
+        .metric-value {
+            font-size: 1.25rem;
+            font-weight: 600;
+            margin-top: 0.2rem;
+        }
+
+        .status-up { color: var(--ok); }
+
+        .incident-list {
+            display: flex;
+            flex-direction: column;
+            gap: 1.1rem;
+        }
+
+        .incident-card {
+            background: var(--card);
+            border: 1px solid var(--card-border);
+            border-radius: 12px;
+            padding: 1.25rem;
+        }
+
+        .incident-header {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 0.5rem;
+            margin-bottom: 0.75rem;
+        }
+
+        .incident-title {
+            font-size: 1.1rem;
+            font-weight: 600;
+            margin: 0;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 0.2rem 0.6rem;
+            border-radius: 999px;
+            font-size: 0.75rem;
+            font-weight: 700;
+            text-transform: uppercase;
+        }
+
+        .sev-CRITICAL { background: rgba(239, 68, 68, 0.18); color: var(--critical); border: 1px solid var(--critical); }
+        .sev-HIGH { background: rgba(249, 115, 22, 0.18); color: var(--high); border: 1px solid var(--high); }
+        .sev-MEDIUM { background: rgba(234, 179, 8, 0.18); color: var(--medium); border: 1px solid var(--medium); }
+        .sev-LOW { background: rgba(59, 130, 246, 0.18); color: var(--low); border: 1px solid var(--low); }
+
+        .meta {
+            color: var(--muted);
+            font-size: 0.85rem;
+            margin-bottom: 0.85rem;
+        }
+
+        .service-pill {
+            display: inline-block;
+            background: rgba(56, 189, 248, 0.12);
+            color: var(--accent);
+            border: 1px solid rgba(56, 189, 248, 0.3);
+            border-radius: 6px;
+            padding: 0.1rem 0.5rem;
+            font-size: 0.8rem;
+            margin-right: 0.35rem;
+        }
+
+        .explanation-box {
+            background: rgba(15, 23, 42, 0.65);
+            border: 1px solid var(--card-border);
+            border-radius: 8px;
+            padding: 0.9rem 1rem;
+            margin-top: 0.75rem;
+        }
+
+        .explanation-source {
+            font-size: 0.75rem;
+            color: var(--accent);
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            margin-bottom: 0.4rem;
+        }
+
+        .explanation-row {
+            margin: 0.35rem 0;
+            font-size: 0.92rem;
+        }
+
+        details {
+            margin-top: 0.85rem;
+            font-size: 0.85rem;
+            color: var(--muted);
+        }
+
+        summary {
+            cursor: pointer;
+            color: var(--accent);
+        }
+
+        pre {
+            background: #020617;
+            color: #cbd5e1;
+            padding: 0.75rem;
+            border-radius: 6px;
+            overflow-x: auto;
+            font-size: 0.8rem;
+            margin-top: 0.5rem;
+        }
+
+        .empty {
+            text-align: center;
+            color: var(--muted);
+            padding: 2rem;
+            background: var(--card);
+            border-radius: 12px;
+            border: 1px dashed var(--card-border);
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <header>
+        <div>
+            <h1>OutageSense</h1>
+            <div class="subtitle">Sliding-window anomaly detection, incident correlation, and AI root-cause explanations</div>
+        </div>
+        <div class="controls">
+            <select id="severityFilter" aria-label="Filter by severity">
+                <option value="">All severities</option>
+                <option value="CRITICAL">CRITICAL</option>
+                <option value="HIGH">HIGH</option>
+                <option value="MEDIUM">MEDIUM</option>
+                <option value="LOW">LOW</option>
+            </select>
+            <button id="refreshBtn" type="button">Refresh</button>
+        </div>
+    </header>
+
+    <section id="healthBar" class="health-bar"></section>
+    <main id="incidentList" class="incident-list"></main>
+</div>
+
+<script>
+    function escapeHtml(value) {
+        const div = document.createElement("div");
+        div.textContent = value == null ? "" : String(value);
+        return div.innerHTML;
+    }
+
+    async function loadDashboard() {
+        const severity = document.getElementById("severityFilter").value;
+        const incidentsUrl = severity ? `/incidents?severity=${encodeURIComponent(severity)}` : "/incidents";
+
+        const [healthRes, incidentsRes] = await Promise.all([
+            fetch("/health"),
+            fetch(incidentsUrl)
+        ]);
+
+        const health = await healthRes.json();
+        const incidents = await incidentsRes.json();
+
+        renderHealth(health);
+        renderIncidents(incidents);
+    }
+
+    function renderHealth(health) {
+        const bar = document.getElementById("healthBar");
+        bar.innerHTML = `
+            <div class="metric">
+                <div class="metric-label">Status</div>
+                <div class="metric-value status-up">${escapeHtml(health.status)}</div>
+            </div>
+            <div class="metric">
+                <div class="metric-label">Logs Ingested</div>
+                <div class="metric-value">${escapeHtml(health.totalLogsIngested)}</div>
+            </div>
+            <div class="metric">
+                <div class="metric-label">Alerts Raised</div>
+                <div class="metric-value">${escapeHtml(health.totalAlertsDetected)}</div>
+            </div>
+            <div class="metric">
+                <div class="metric-label">Active Incidents</div>
+                <div class="metric-value">${escapeHtml(health.totalIncidents)}</div>
+            </div>
+            <div class="metric">
+                <div class="metric-label">AI Explainer Mode</div>
+                <div class="metric-value">${escapeHtml(health.aiMode)}</div>
+            </div>
+        `;
+    }
+
+    function renderIncidents(incidents) {
+        const list = document.getElementById("incidentList");
+        if (!Array.isArray(incidents) || incidents.length === 0) {
+            list.innerHTML = `<div class="empty">No incidents detected for the selected filter.</div>`;
+            return;
+        }
+
+        list.innerHTML = incidents.map(inc => {
+            const services = (inc.affectedServices || [])
+                .map(s => `<span class="service-pill">${escapeHtml(s)}</span>`)
+                .join("");
+
+            const exp = inc.explanation || {};
+            const logsText = (inc.sampleLogs || [])
+                .map(l => `[${l.timestamp}] ${l.service} ${l.level} (${l.latencyMs}ms): ${l.message}`)
+                .join("\n");
+
+            return `
+                <article class="incident-card">
+                    <div class="incident-header">
+                        <h2 class="incident-title">${escapeHtml(inc.id)} — ${escapeHtml(inc.title)}</h2>
+                        <span class="badge sev-${escapeHtml(inc.severity)}">${escapeHtml(inc.severity)}</span>
+                    </div>
+                    <div class="meta">
+                        ${services}
+                        <span>• ${(inc.alerts || []).length} alerts</span>
+                        <span>• ${escapeHtml(inc.startTime)} → ${escapeHtml(inc.lastUpdatedTime)}</span>
+                    </div>
+                    <div class="explanation-box">
+                        <div class="explanation-source">Explanation source: ${escapeHtml(exp.source || "unavailable")}</div>
+                        <div class="explanation-row"><strong>Summary:</strong> ${escapeHtml(exp.summary || "N/A")}</div>
+                        <div class="explanation-row"><strong>Likely root cause:</strong> ${escapeHtml(exp.likelyRootCause || "N/A")}</div>
+                        <div class="explanation-row"><strong>Suggested next step:</strong> ${escapeHtml(exp.suggestedNextStep || "N/A")}</div>
+                    </div>
+                    <details>
+                        <summary>View ${(inc.sampleLogs || []).length} sample log lines</summary>
+                        <pre>${escapeHtml(logsText || "No log lines captured.")}</pre>
+                    </details>
+                </article>
+            `;
+        }).join("");
+    }
+
+    document.getElementById("severityFilter").addEventListener("change", loadDashboard);
+    document.getElementById("refreshBtn").addEventListener("click", loadDashboard);
+    loadDashboard().catch(err => {
+        document.getElementById("incidentList").innerHTML =
+            `<div class="empty">Failed to load incidents: ${escapeHtml(err.message)}</div>`;
+    });
+</script>
+</body>
+</html>

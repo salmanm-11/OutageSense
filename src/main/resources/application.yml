@@ -1,0 +1,17 @@
+server:
+  port: 8080
+
+outagesense:
+  logs-dir: logs
+  generate-sample-logs-on-empty: true
+  detector:
+    window-size: 20
+    z-score-threshold: 2.5
+    min-samples: 5
+    silence-seconds: 45
+    error-bucket-seconds: 10
+  grouping:
+    time-window-seconds: 120
+  gemini:
+    model: gemini-2.5-flash
+    timeout-seconds: 10
